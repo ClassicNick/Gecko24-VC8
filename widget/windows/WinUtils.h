@@ -41,6 +41,7 @@ public:
 class WinUtils {
 public:
   enum WinVersion {
+    WIN2K_VERSION     = 0x500,
     WINXP_VERSION     = 0x501,
     WIN2K3_VERSION    = 0x502,
     VISTA_VERSION     = 0x600,
@@ -210,6 +211,7 @@ public:
   static HRESULT SHCreateItemFromParsingName(PCWSTR pszPath, IBindCtx *pbc,
                                              REFIID riid, void **ppv);
 
+#if MOZ_WINSDK_TARGETVER >= MOZ_NTDDI_WIN7
   /**
    * SHGetKnownFolderPath() calls native SHGetKnownFolderPath()
    * API which is available on Vista and up.
@@ -218,6 +220,7 @@ public:
                                       DWORD dwFlags,
                                       HANDLE hToken,
                                       PWSTR *ppszPath);
+#endif
   /**
    * GetShellItemPath return the file or directory path of a shell item.
    * Internally calls IShellItem's GetDisplayName.
@@ -264,11 +267,13 @@ private:
                                                             REFIID riid,
                                                             void **ppv);
   static SHCreateItemFromParsingNamePtr sCreateItemFromParsingName;
+#if MOZ_WINSDK_TARGETVER >= MOZ_NTDDI_WIN7
   typedef HRESULT (WINAPI * SHGetKnownFolderPathPtr)(REFKNOWNFOLDERID rfid,
                                                      DWORD dwFlags,
                                                      HANDLE hToken,
                                                      PWSTR *ppszPath);
   static SHGetKnownFolderPathPtr sGetKnownFolderPath;
+#endif
 };
 
 #ifdef MOZ_PLACES

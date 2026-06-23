@@ -126,6 +126,7 @@ GetWindowsFolder(int folder, nsIFile** aFile)
     return NS_NewLocalFile(nsDependentString(path, len), true, aFile);
 }
 
+#if MOZ_WINSDK_TARGETVER >= MOZ_NTDDI_WIN7
 __inline HRESULT
 SHLoadLibraryFromKnownFolder(REFKNOWNFOLDERID aFolderId, DWORD aMode,
                              REFIID riid, void **ppv)
@@ -184,6 +185,7 @@ GetLibrarySaveToPath(int aFallbackFolderId, REFKNOWNFOLDERID aFolderId,
 
     return GetWindowsFolder(aFallbackFolderId, aFile);
 }
+#endif // MOZ_WINSDK_TARGETVER >= MOZ_NTDDI_WIN7
 
 /**
  * Provides a fallback for getting the path to APPDATA or LOCALAPPDATA by
@@ -698,7 +700,7 @@ GetSpecialSystemDirectory(SystemDirectories aSystemSystemDirectory,
             GUID folderid_downloads = {0x374de290, 0x123f, 0x4565, {0x91, 0x64,
                                        0x39, 0xc4, 0x92, 0x5e, 0x46, 0x7b}};
             nsresult rv = GetKnownFolder(&folderid_downloads, aFile);
-            // On WinXP, there is no downloads folder, default
+            // On WinXP and 2k, there is no downloads folder, default
             // to 'Desktop'.
             if(NS_ERROR_FAILURE == rv)
             {
@@ -809,6 +811,7 @@ GetSpecialSystemDirectory(SystemDirectories aSystemSystemDirectory,
                 rv = GetRegWindowsAppDataFolder(true, aFile);
             return rv;
         }
+#if MOZ_WINSDK_TARGETVER >= MOZ_NTDDI_WIN7
         case Win_Documents:
         {
             return GetLibrarySaveToPath(CSIDL_MYDOCUMENTS,
@@ -833,6 +836,26 @@ GetSpecialSystemDirectory(SystemDirectories aSystemSystemDirectory,
                                         FOLDERID_VideosLibrary,
                                         aFile);
         }
+#else
+		case Win_Documents:
+        {
+            return GetWindowsFolder(CSIDL_MYDOCUMENTS,
+                                        aFile);
+        }
+        case Win_Pictures:
+        {
+            return GetWindowsFolder(CSIDL_MYPICTURES,
+                                        aFile);
+        }
+        case Win_Music:
+        {
+            return GetWindowsFolder(CSIDL_MYMUSIC, aFile);
+        }
+        case Win_Videos:
+        {
+            return GetWindowsFolder(CSIDL_MYVIDEO, aFile);
+        }
+#endif
 #endif  // XP_WIN
 
 #if defined(XP_UNIX)

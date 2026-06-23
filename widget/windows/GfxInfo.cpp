@@ -215,6 +215,31 @@ static void normalizeDriverId(nsString& driverid) {
   }
 }
 
+// Setup API functions
+typedef HDEVINFO (WINAPI*SetupDiGetClassDevsWFunc)(
+  CONST GUID *ClassGuid,
+  PCWSTR Enumerator,
+  HWND hwndParent,
+  DWORD Flags
+);
+typedef BOOL (WINAPI*SetupDiEnumDeviceInfoFunc)(
+  HDEVINFO DeviceInfoSet,
+  DWORD MemberIndex,
+  PSP_DEVINFO_DATA DeviceInfoData
+);
+typedef BOOL (WINAPI*SetupDiGetDeviceRegistryPropertyWFunc)(
+  HDEVINFO DeviceInfoSet,
+  PSP_DEVINFO_DATA DeviceInfoData,
+  DWORD Property,
+  PDWORD PropertyRegDataType,
+  PBYTE PropertyBuffer,
+  DWORD PropertyBufferSize,
+  PDWORD RequiredSize
+);
+typedef BOOL (WINAPI*SetupDiDestroyDeviceInfoListFunc)(
+  HDEVINFO DeviceInfoSet
+);
+
 // The device ID is a string like PCI\VEN_15AD&DEV_0405&SUBSYS_040515AD
 // this function is used to extract the id's out of it
 uint32_t
@@ -310,7 +335,23 @@ GfxInfo::Init()
     }
   }
 
-  /* create a device information set composed of the current display device */
+  HMODULE setupapi = LoadLibraryW(L"setupapi.dll");
+
+  if (setupapi) {
+    SetupDiGetClassDevsWFunc setupGetClassDevs = (SetupDiGetClassDevsWFunc)
+      GetProcAddress(setupapi, "SetupDiGetClassDevsW");
+    SetupDiEnumDeviceInfoFunc setupEnumDeviceInfo = (SetupDiEnumDeviceInfoFunc)
+      GetProcAddress(setupapi, "SetupDiEnumDeviceInfo");
+    SetupDiGetDeviceRegistryPropertyWFunc setupGetDeviceRegistryProperty = (SetupDiGetDeviceRegistryPropertyWFunc)
+      GetProcAddress(setupapi, "SetupDiGetDeviceRegistryPropertyW");
+    SetupDiDestroyDeviceInfoListFunc setupDestroyDeviceInfoList = (SetupDiDestroyDeviceInfoListFunc)
+      GetProcAddress(setupapi, "SetupDiDestroyDeviceInfoList");
+
+    if (setupGetClassDevs &&
+        setupEnumDeviceInfo &&
+        setupGetDeviceRegistryProperty &&
+        setupDestroyDeviceInfoList) {
+      /* create a device information set composed of the current display device */
   HDEVINFO devinfo = SetupDiGetClassDevsW(NULL, mDeviceID.get(), NULL,
                                           DIGCF_PRESENT | DIGCF_PROFILE | DIGCF_ALLCLASSES);
 
@@ -357,12 +398,12 @@ GfxInfo::Init()
           }
           RegCloseKey(key); 
           break;
+            }
+          }
         }
-      }
-    }
 
-    SetupDiDestroyDeviceInfoList(devinfo);
-  }
+        setupDestroyDeviceInfoList(devinfo);
+      }
 
   mAdapterVendorID.AppendPrintf("0x%04x", ParseIDFromDeviceID(mDeviceID, "VEN_", 4));
   mAdapterDeviceID.AppendPrintf("0x%04x", ParseIDFromDeviceID(mDeviceID, "&DEV_", 4));
@@ -427,52 +468,59 @@ GfxInfo::Init()
               continue;
             }
 
-            // If this device is missing driver information, it is unlikely to
-            // be a real display adapter.
-            if (NS_FAILED(GetKeyValue(driverKey2.BeginReading(), L"InstalledDisplayDrivers",
-                           adapterDriver2, REG_MULTI_SZ))) {
-              RegCloseKey(key);
-              continue;
-            }
-            dwcbData = sizeof(value);
-            result = RegQueryValueExW(key, L"DriverVersion", NULL, NULL, (LPBYTE)value, &dwcbData);
-            if (result != ERROR_SUCCESS) {
-              RegCloseKey(key);
-              continue;
-            }
-            driverVersion2 = value;
-            dwcbData = sizeof(value);
-            result = RegQueryValueExW(key, L"DriverDate", NULL, NULL, (LPBYTE)value, &dwcbData);
-            if (result != ERROR_SUCCESS) {
-              RegCloseKey(key);
-              continue;
-            }
-            driverDate2 = value;
-            dwcbData = sizeof(value);
-            result = RegQueryValueExW(key, L"Device Description", NULL, NULL, (LPBYTE)value, &dwcbData);
-            if (result != ERROR_SUCCESS) {
-              dwcbData = sizeof(value);
-              result = RegQueryValueExW(key, L"DriverDesc", NULL, NULL, (LPBYTE)value, &dwcbData);
-            }
-            RegCloseKey(key);
-            if (result == ERROR_SUCCESS) {
-              mHasDualGPU = true;
-              mDeviceString2 = value;
-              mDeviceID2 = deviceID2;
-              mDeviceKey2 = driverKey2;
-              mDriverVersion2 = driverVersion2;
-              mDriverDate2 = driverDate2;
-              mAdapterVendorID2.AppendPrintf("0x%04x", adapterVendorID2);
-              mAdapterDeviceID2.AppendPrintf("0x%04x", adapterDeviceID2);
-              mAdapterSubsysID2 = ParseIDFromDeviceID(mDeviceID2, "&SUBSYS_", 8);
-              break;
+
+                // If this device is missing driver information, it is unlikely to
+                // be a real display adapter.
+                if (NS_FAILED(GetKeyValue(driverKey2.BeginReading(), L"InstalledDisplayDrivers",
+                               adapterDriver2, REG_MULTI_SZ))) {
+                  RegCloseKey(key);
+                  continue;
+                }
+                dwcbData = sizeof(value);
+                result = RegQueryValueExW(key, L"DriverVersion", NULL, NULL, (LPBYTE)value, &dwcbData);
+                if (result != ERROR_SUCCESS) {
+                  RegCloseKey(key);
+                  continue;
+                }
+                driverVersion2 = value;
+                dwcbData = sizeof(value);
+                result = RegQueryValueExW(key, L"DriverDate", NULL, NULL, (LPBYTE)value, &dwcbData);
+                if (result != ERROR_SUCCESS) {
+                  RegCloseKey(key);
+                  continue;
+                }
+                driverDate2 = value;
+                dwcbData = sizeof(value);
+                result = RegQueryValueExW(key, L"Device Description", NULL, NULL, (LPBYTE)value, &dwcbData);
+                if (result != ERROR_SUCCESS) {
+                  dwcbData = sizeof(value);
+                  result = RegQueryValueExW(key, L"DriverDesc", NULL, NULL, (LPBYTE)value, &dwcbData);
+                }
+                RegCloseKey(key);
+                if (result == ERROR_SUCCESS) {
+                  mHasDualGPU = true;
+                  mDeviceString2 = value;
+                  mDeviceID2 = deviceID2;
+                  mDeviceKey2 = driverKey2;
+                  mDriverVersion2 = driverVersion2;
+                  mDriverDate2 = driverDate2;
+                  mAdapterVendorID2.AppendPrintf("0x%04x", adapterVendorID2);
+                  mAdapterDeviceID2.AppendPrintf("0x%04x", adapterDeviceID2);
+                  mAdapterSubsysID2 = ParseIDFromDeviceID(mDeviceID2, "&SUBSYS_", 8);
+                  break;
+                }
+              }
             }
           }
+
+          setupDestroyDeviceInfoList(devinfo);
         }
       }
 
-      SetupDiDestroyDeviceInfoList(devinfo);
+
     }
+
+    FreeLibrary(setupapi);
   }
 
   mHasDriverVersionMismatch = false;
@@ -741,6 +789,8 @@ static OperatingSystem
 WindowsVersionToOperatingSystem(int32_t aWindowsVersion)
 {
   switch(aWindowsVersion) {
+    case gfxWindowsPlatform::kWindows2000:
+      return DRIVER_OS_WINDOWS_2000;
     case gfxWindowsPlatform::kWindowsXP:
       return DRIVER_OS_WINDOWS_XP;
     case gfxWindowsPlatform::kWindowsServer2003:
@@ -1001,6 +1051,22 @@ GfxInfo::GetFeatureStatusImpl(int32_t aFeature,
         driverVersion == V(6,14,11,7756))
     {
       *aStatus = FEATURE_NO_INFO;
+      return NS_OK;
+    }
+
+    if (aFeature == FEATURE_DIRECT3D_9_LAYERS &&
+        mWindowsVersion < gfxWindowsPlatform::kWindowsXP)
+    {
+      *aStatus = FEATURE_BLOCKED_OS_VERSION;
+      return NS_OK;
+    }
+
+    // ANGLE currently uses D3D10 <-> D3D9 interop, which crashes on Optimus
+    // machines.
+    if (aFeature == FEATURE_WEBGL_ANGLE &&
+        gfxWindowsPlatform::IsOptimus())
+    {
+      *aStatus = FEATURE_BLOCKED_DEVICE;
       return NS_OK;
     }
 

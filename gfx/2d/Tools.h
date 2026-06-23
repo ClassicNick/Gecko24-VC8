@@ -65,7 +65,7 @@ NudgeToInteger(float *aVal)
 static inline Float
 Distance(Point aA, Point aB)
 {
-  return hypotf(aB.x - aA.x, aB.y - aA.y);
+  return _hypotf(aB.x - aA.x, aB.y - aA.y);
 }
 
 static inline int

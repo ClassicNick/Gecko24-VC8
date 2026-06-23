@@ -37,7 +37,7 @@ if CONFIG['MOZ_WIDGET_TOOLKIT'] == 'cocoa':
         'PathCG.cpp',
         'ScaledFontMac.cpp',
     ]
-elif CONFIG['MOZ_WIDGET_TOOLKIT'] == 'windows':
+elif CONFIG['WIN32_D2D_SURFACE_FEATURE']:
     CPP_SOURCES += [
         'DrawTargetD2D.cpp',
         'SourceSurfaceD2D.cpp',
@@ -71,7 +71,7 @@ if CONFIG['MOZ_WIDGET_TOOLKIT'] in ('android', 'gtk2', 'gtk3', 'gonk', 'qt'):
 # Are we targeting x86 or x64?  If so, build SSE2 files.
 if CONFIG['INTEL_ARCHITECTURE']:
     # VC2005 doesn't support _mm_castsi128_ps, so SSE2 is turned off
-    if CONFIG['_MSC_VER'] != '1400':
+    if CONFIG['_MSC_VER'] >= '1600':
         CPP_SOURCES += [
             'ImageScalingSSE2.cpp',
             'BlurSSE2.cpp',

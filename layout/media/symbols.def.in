@@ -488,6 +488,7 @@ _moz_pixman_image_unref
 _moz_pixman_transform_from_pixman_f_transform
 _moz_pixman_transform_invert
 #endif
+#ifdef CAIRO_HAS_D2D_SURFACE
 cairo_d2d_create_device
 cairo_d2d_create_device_from_d3d10device
 cairo_d2d_device_get_device
@@ -510,8 +511,11 @@ cairo_dwrite_scaled_font_allow_manual_show_glyphs
 cairo_dwrite_scaled_font_get_force_GDI_classic
 cairo_dwrite_scaled_font_set_force_GDI_classic
 cairo_dwrite_set_cleartype_params
+#endif
 cairo_null_surface_create
+#ifdef CAIRO_HAS_D2D_SURFACE
 cairo_release_device
+#endif
 cairo_surface_attach_snapshot
 cairo_win32_get_dc_with_clip
 cairo_win32_get_system_text_quality

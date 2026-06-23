@@ -35,7 +35,9 @@
 #endif
 
 // This header is available in the June 2010 SDK and in the Win8 SDK
+#if MOZ_WINSDK_TARGETVER >= MOZ_NTDDI_WIN7
 #include <d3dcommon.h>
+#endif
 // Win 8.0 SDK types we'll need when building using older sdks.
 #if !defined(D3D_FEATURE_LEVEL_11_1) // defined in the 8.0 SDK only
 #define D3D_FEATURE_LEVEL_11_1 static_cast<D3D_FEATURE_LEVEL>(0xb100)
@@ -43,8 +45,10 @@
 #define D3D_FL9_3_REQ_TEXTURE2D_U_OR_V_DIMENSION 4096
 #endif
 
+#if defined MOZ_ENABLE_D3D10_LAYER
 class ID3D11Device;
 class IDXGIAdapter1;
+#endif
 
 class nsIMemoryMultiReporter;
 
@@ -236,6 +240,7 @@ public:
     // based on http://msdn.microsoft.com/en-us/library/ms724834(VS.85).aspx
     enum {
         kWindowsUnknown = 0,
+        kWindows2000 = 0x50000,
         kWindowsXP = 0x50001,
         kWindowsServer2003 = 0x50002,
         kWindowsVista = 0x60000,
@@ -269,7 +274,9 @@ public:
     cairo_device_t *GetD2DDevice() { return mD2DDevice; }
     ID3D10Device1 *GetD3D10Device() { return mD2DDevice ? cairo_d2d_device_get_device(mD2DDevice) : nullptr; }
 #endif
+#if defined MOZ_ENABLE_D3D10_LAYER
     ID3D11Device *GetD3D11Device();
+#endif
 
     static bool IsOptimus();
 
@@ -282,7 +289,9 @@ protected:
 
 private:
     void Init();
+#if MOZ_WINSDK_TARGETVER >= MOZ_NTDDI_WIN7
     IDXGIAdapter1 *GetDXGIAdapter();
+#endif
 
     bool mUseDirectWrite;
     bool mUsingGDIFonts;
@@ -296,9 +305,11 @@ private:
 #ifdef CAIRO_HAS_D2D_SURFACE
     cairo_device_t *mD2DDevice;
 #endif
+#if defined MOZ_ENABLE_D3D10_LAYER
     mozilla::RefPtr<IDXGIAdapter1> mAdapter;
     mozilla::RefPtr<ID3D11Device> mD3D11Device;
     bool mD3D11DeviceInitialized;
+#endif
 
     virtual qcms_profile* GetPlatformCMSOutputProfile();
 

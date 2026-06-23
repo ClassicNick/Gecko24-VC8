@@ -4,6 +4,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#if MOZ_WINSDK_TARGETVER >= MOZ_NTDDI_LONGHORN
+
 #include <windows.h>
 #include <audiopolicy.h>
 #include <mmdeviceapi.h>
@@ -444,3 +446,5 @@ AudioSession::OnStateChanged(AudioSessionState aState)
 
 } // namespace widget
 } // namespace mozilla
+
+#endif // MOZ_NTDDI_LONGHORN
